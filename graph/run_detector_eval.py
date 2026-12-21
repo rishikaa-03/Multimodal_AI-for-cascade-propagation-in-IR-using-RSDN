@@ -1,14 +1,4 @@
-"""
-Held-out evaluation of the cross-zone frontier detector with baselines
-(addresses reviewer point 4).
 
-    cd RailwayCascadeAI/graph
-    python3 run_detector_eval.py
-
-Events are split 60/20/20 into train/validation/test. All thresholds are
-chosen on validation events only; all reported numbers are on test events.
-Writes detector_eval_methods.csv and detector_eval_thresholds.csv.
-"""
 
 import os
 import sys

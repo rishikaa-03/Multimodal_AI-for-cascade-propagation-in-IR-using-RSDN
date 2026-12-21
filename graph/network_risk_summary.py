@@ -42,10 +42,7 @@ def compute_network_risk(mg: MultiplexGraph, delay_events_path: str):
                 if is_cross_zone:
                     station_stats[sid]["cross_zone"] = True
 
-    # ---- Build output tables ----
-    # Include EVERY SCHED_DEP/RS_DEP edge in the graph, not just ones that
-    # appeared in a cascade -- otherwise "never triggered" edges are
-    # missing entirely instead of showing up green.
+   
     edge_rows = []
     seen_keys = set()
     for u, v, data in mg.graph.edges(data=True):

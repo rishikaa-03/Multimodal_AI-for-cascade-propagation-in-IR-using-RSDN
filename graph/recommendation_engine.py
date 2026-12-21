@@ -34,9 +34,7 @@ class RecommendationEngine:
         if baseline.delay_spread_minutes <= 0:
             return recommendations
 
-        # ---- Recovery-ranked action recommendations ------------------------
-        # Only consider each unique hop once, even if multiple queue paths
-        # touched it.
+       
         seen_hops = set()
         for edge in baseline.traversed_edges:
             hop_key = (edge["src"], edge["dst"], edge["edge_type"], edge["from_train"])
@@ -89,7 +87,6 @@ class RecommendationEngine:
         recommendations.sort(key=lambda r: r.estimated_recovery_minutes, reverse=True)
         recommendations = recommendations[:top_n]
 
-        # ---- Zone advisory recommendations (independent of the ranking above) ----
         if frontier_detector is not None:
             for check in baseline.frontier_checks:
                 if check["alert"]:

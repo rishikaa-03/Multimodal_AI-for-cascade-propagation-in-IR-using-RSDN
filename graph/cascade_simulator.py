@@ -11,17 +11,12 @@ from multiplex_graph import MultiplexGraph
 
 
 # A delay under this many minutes is considered absorbed by normal
-# operational slack and stops propagating further, per FR-04's
-# "continuing while above threshold" condition.
 CASCADE_STOP_THRESHOLD_MINS = 5.0
 
 # Safety cap on hops to guarantee termination even if the graph ever
-# contains an unexpected cycle (e.g. an unusual locomotive rotation).
 MAX_HOPS = 25
 
 # Simulated minutes it takes a station to detect and relay a disruption
-# onward. This is what gives the simulation an actual clock: propagation
-# happens in discrete, timed steps rather than all at once.
 REPORTING_DELAY_SIM_MINUTES = 1
 
 
@@ -151,27 +146,7 @@ class CascadeSimulator:
         self, train_number: int, station_id: str, delay_minutes: float,
         frontier_detector=None, blocked_hops: Optional[set] = None,
     ) -> CascadeResult:
-        """Runs the discrete-event cascade simulation for a single primary
-        delay event, using a SimPy Environment as the simulation clock.
-
-        If frontier_detector (Module 5's CrossZoneFrontierDetector) is
-        passed in, every zone-crossing SCHED_DEP/RS_DEP edge encountered
-        during propagation is also evaluated for a frontier alert, and the
-        result recorded in result.frontier_checks alongside whether the
-        simulation itself determined the delay actually continued past
-        that edge -- this is what lets run_frontier_detector.py compute
-        precision/recall for the detector against the simulator's own
-        ground truth.
-
-        blocked_hops (Module 7's counterfactual mechanism): an optional
-        set of (src_station, dst_station, edge_type, from_train) tuples.
-        Any matching hop is treated as fully absorbed (new_delay forced to
-        0, propagation stops there) -- this simulates "what if a mitigation
-        action broke this specific dependency," and is how the
-        recommendation engine measures estimated delay recovery: run once
-        normally, run again with one hop blocked, compare
-        delay_spread_minutes.
-        """
+       
         blocked_hops = blocked_hops or set()
         result = CascadeResult(
             train_number=train_number,
@@ -194,9 +169,6 @@ class CascadeSimulator:
         return result
 
     def simulate_from_delay_events(self, delay_events_path: str, frontier_detector=None) -> pd.DataFrame:
-        """Batch-runs simulate_event() over every row in delay_events.csv and
-        returns a DataFrame shaped like simulation_dataset.csv's scenario
-        columns, but graph-grounded rather than formula-generated."""
         df = pd.read_csv(delay_events_path)
         rows = []
         for _, row in df.iterrows():

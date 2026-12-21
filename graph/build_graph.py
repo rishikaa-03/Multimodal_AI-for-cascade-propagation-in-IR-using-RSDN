@@ -6,7 +6,6 @@ import sys
 import pandas as pd
 
 # Allow running this file directly (python3 build_graph.py) from within
-# the graph/ folder without needing the project installed as a package.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from multiplex_graph import MultiplexGraph  # noqa: E402

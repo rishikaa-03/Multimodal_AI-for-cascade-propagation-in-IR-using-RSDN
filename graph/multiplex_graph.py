@@ -11,22 +11,13 @@ import networkx as nx
 import pandas as pd
 
 
-# ---------------------------------------------------------------------------
-# Tunable constants (documented per the working rule: explain before coding)
-# ---------------------------------------------------------------------------
 
-# INFRA buffer_time_mins: derived from capacity_trains_per_hour.
-# Busier tracks (higher capacity) have LESS slack to absorb a delay before
-# passing it downstream, so buffer is inversely proportional to capacity.
-# tracks.csv capacity ranges ~4-24 trains/hour. 300/capacity gives a range
-# of roughly 12-75 minutes, which we clip to a realistic 5-45 min window.
 INFRA_BUFFER_NUMERATOR = 300
 INFRA_BUFFER_MIN = 5
 INFRA_BUFFER_MAX = 45
 
 # INFRA propagation_weight: single-track sections have no alternate route,
-# so a delay there propagates more strongly than on a double/electrified
-# section which has more operational redundancy.
+
 TRACK_TYPE_WEIGHTS = {
     "Single Non-Electrified": 0.90,
     "Single Electrified": 0.85,
@@ -36,31 +27,22 @@ TRACK_TYPE_WEIGHTS = {
 DEFAULT_TRACK_WEIGHT = 0.75  # fallback if an unseen track_type appears
 
 # SCHED_DEP propagation_weight: a delay at one stop almost fully carries
-# into the next stop's arrival since there's no alternate path within a
-# train's own journey — kept high and constant.
+
 SCHED_DEP_WEIGHT = 0.95
 
-# RS_DEP propagation_weight: this is the project's core "hidden dependency"
-# — a locomotive's delay carries onto its next assignment almost entirely,
-# so this is set at or above SCHED_DEP.
+
 RS_DEP_WEIGHT = 0.97
 
 
 @dataclass
 class MultiplexGraph:
-    """Wraps a NetworkX MultiDiGraph with railway-specific build/query methods.
 
-    Matches the `MultiplexGraph` responsibilities implied by the SRS Class
-    Diagram: construction from CSV data, adjacency queries, and a station
-    criticality score used later for identifying at-risk junctions.
-    """
 
     graph: nx.MultiDiGraph = field(default_factory=nx.MultiDiGraph)
 
     # -- Construction ------------------------------------------------------
 
     def load_stations(self, path: str) -> None:
-        """Step 4: add one node per station, with all CSV columns as attributes."""
         df = pd.read_csv(path)
         for _, row in df.iterrows():
             self.graph.add_node(
@@ -80,8 +62,7 @@ class MultiplexGraph:
         return max(INFRA_BUFFER_MIN, min(INFRA_BUFFER_MAX, round(buf, 1)))
 
     def load_infra_edges(self, path: str) -> None:
-        """Step 5: INFRA layer from tracks.csv. Adds both directions since
-        tracks.csv does not mark any track as one-way."""
+        
         df = pd.read_csv(path)
         for _, row in df.iterrows():
             src, dst = row["source_station"], row["dest_station"]
@@ -104,8 +85,7 @@ class MultiplexGraph:
             self.graph.add_edge(dst, src, **common_attrs)
 
     def load_sched_dep_edges(self, path: str) -> None:
-        """Step 6: SCHED_DEP layer from routes.csv. For each train, connect
-        consecutive stops in sequence_no order."""
+        
         df = pd.read_csv(path)
         df = df.sort_values(["train_number", "sequence_no"])
 
@@ -142,15 +122,7 @@ class MultiplexGraph:
                 )
 
     def load_rs_dep_edges(self, path: str) -> None:
-        """Step 7: RS_DEP layer from rolling_stock.csv — the project's core
-        contribution. Connects the destination station of train X to the
-        origin station of train Y when the same locomotive serves X then Y
-        consecutively. (Simplified station-to-station model, per the scoping
-        decision to defer full TrainService nodes to a later iteration.)
-
-        Requires routes.csv to already be loaded (via a passed-in lookup)
-        so we know each train's first/last station.
-        """
+       
         raise NotImplementedError("Use build_from_csv(), which supplies the route lookup.")
 
     def _load_rs_dep_edges_with_routes(self, rs_path: str, routes_df: pd.DataFrame) -> int:
@@ -201,8 +173,7 @@ class MultiplexGraph:
 
     @classmethod
     def build_from_csv(cls, data_dir: str) -> "MultiplexGraph":
-        """Orchestrator: runs Steps 4-7 in the correct order and returns a
-        fully built, validated MultiplexGraph."""
+        
         mg = cls()
 
         stations_path = os.path.join(data_dir, "stations.csv")
@@ -225,8 +196,7 @@ class MultiplexGraph:
     def get_adjacent_stations(
         self, station_id: str, edge_type: Optional[str] = None
     ) -> list[str]:
-        """Return all stations directly reachable from station_id, optionally
-        filtered to a single edge_type (INFRA / SCHED_DEP / RS_DEP)."""
+       
         if station_id not in self.graph:
             raise ValueError(f"Unknown station_id: {station_id}")
 
@@ -237,17 +207,7 @@ class MultiplexGraph:
         return sorted(neighbors)
 
     def compute_criticality_score(self, station_id: str) -> float:
-        """A simple, tunable criticality score combining:
-        - degree (how many edges touch this station, in + out)
-        - whether it sits on any zone-crossing edge (junction-like behaviour)
-        - inverse of capacity (lower capacity relative to traffic = more fragile)
-
-        Formula (documented, intentionally simple as a first pass):
-            score = (in_degree + out_degree) * (1 + zone_crossing_bonus) / capacity_trains_per_hour
-
-        Where zone_crossing_bonus = 0.5 if the station touches ANY
-        zone-crossing edge, else 0. Higher score = more critical/vulnerable.
-        """
+       
         if station_id not in self.graph:
             raise ValueError(f"Unknown station_id: {station_id}")
 
@@ -284,9 +244,7 @@ class MultiplexGraph:
     # -- Validation ------------------------------------------------------
 
     def validate(self, expected_stations: int = 73) -> dict:
-        """Runs the Step 9 sanity checks and returns a results dict.
-        Raises AssertionError with a clear message if anything is wrong.
-        """
+        
         results = {}
 
         n_nodes = self.graph.number_of_nodes()
@@ -302,10 +260,7 @@ class MultiplexGraph:
                 edge_counts[et] += 1
         results["edge_counts"] = edge_counts
 
-        # Dangling reference check: every edge endpoint must be a real node.
-        # (NetworkX add_edge auto-creates nodes for unknown endpoints, which
-        # would silently hide a data bug, so we check node attribute
-        # completeness instead: every node should have station_name set.)
+        
         nodes_missing_attrs = [
             n for n, d in self.graph.nodes(data=True) if "station_name" not in d
         ]

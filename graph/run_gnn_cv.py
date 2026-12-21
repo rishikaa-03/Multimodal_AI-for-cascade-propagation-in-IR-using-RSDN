@@ -1,18 +1,4 @@
-"""
-Repeated k-fold comparison of the GATv2 station-risk model against
-non-graph baselines (addresses reviewer point 5).
 
-    cd RailwayCascadeAI/graph
-    python3 run_gnn_cv.py
-
-Target: mean cascade depth of events originating at each station
-(graph_simulation_dataset.csv). Every labelled station is predicted
-out-of-fold in each of 10 repeats of 5-fold CV, so R2 is computed on all
-labelled stations rather than on a ~13-station split.
-Needs torch and torch_geometric for the MLP and GATv2 rows; without them
-only the mean, Ridge and RandomForest rows are produced.
-Writes gnn_cv_results.csv.
-"""
 
 import os
 import sys

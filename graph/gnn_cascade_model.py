@@ -15,10 +15,6 @@ EDGE_TYPES = ["INFRA", "SCHED_DEP", "RS_DEP"]
 
 
 def build_pyg_data(mg: MultiplexGraph, station_targets: dict[str, float]) -> tuple[Data, list[str], np.ndarray]:
-    """Converts the Module 2 MultiplexGraph into a PyTorch Geometric Data
-    object: node features from station attributes, edge_index + edge_attr
-    from all three edge layers, and a target vector (NaN where a station
-    has no simulated events, masked out of the loss)."""
     station_ids = sorted(mg.graph.nodes())
     idx_of = {sid: i for i, sid in enumerate(station_ids)}
 

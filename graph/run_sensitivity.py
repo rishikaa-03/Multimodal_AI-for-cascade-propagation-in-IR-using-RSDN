@@ -1,12 +1,4 @@
-"""
-Sensitivity of cascade results and detector performance to the hand-set
-edge weights and buffers (addresses reviewer point 3).
 
-    cd RailwayCascadeAI/graph
-    python3 run_sensitivity.py
-
-Writes sensitivity_results.csv.
-"""
 
 import itertools
 import os
